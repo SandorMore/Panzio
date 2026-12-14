@@ -1,0 +1,94 @@
+@baseUrl = https://localhost:7192
+@csrfToken = replace-with-request-token
+
+### Get a CSRF request token before state-changing requests
+GET {{baseUrl}}/api/auth/csrf
+Accept: application/json
+
+### Register a guest; the server creates/links the Guest record and sets HttpOnly cookies
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Teszt Vendég",
+  "email": "guest@example.com",
+  "phoneNumber": "+36 30 123 4567",
+  "password": "Guest-Password-2026!"
+}
+
+### Sign in
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "email": "guest@example.com",
+  "password": "Guest-Password-2026!"
+}
+
+### Get the current account
+GET {{baseUrl}}/api/auth/me
+
+### Guest: list only the current account's bookings
+GET {{baseUrl}}/api/bookings/mine
+
+### Guest: create a booking; GuestId is derived from the signed-in account
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "roomId": 1,
+  "numberOfGuests": 1,
+  "checkInDate": "2027-03-01",
+  "checkOutDate": "2027-03-03"
+}
+
+### Change profile
+PUT {{baseUrl}}/api/auth/profile
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "name": "Teszt Vendég",
+  "email": "guest@example.com",
+  "phoneNumber": "+36 30 123 4567"
+}
+
+### Change password
+PUT {{baseUrl}}/api/auth/change-password
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "currentPassword": "Guest-Password-2026!",
+  "newPassword": "New-Guest-Password-2026!"
+}
+
+### Rotate the refresh token
+POST {{baseUrl}}/api/auth/refresh
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Sign out and revoke the refresh token
+POST {{baseUrl}}/api/auth/logout
+X-CSRF-TOKEN: {{csrfToken}}
+
+### Admin: list users
+GET {{baseUrl}}/api/admin/users
+
+### Admin: list assignable roles
+GET {{baseUrl}}/api/admin/users/roles
+
+### Admin: assign a role
+PUT {{baseUrl}}/api/admin/users/1/role
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{
+  "role": "Guest"
+}
+
+### Admin: delete an inappropriate review
+DELETE {{baseUrl}}/api/reviews/1
+X-CSRF-TOKEN: {{csrfToken}}

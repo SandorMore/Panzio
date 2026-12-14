@@ -285,3 +285,87 @@ A szűrés, a lapozás és az összesítés az adatbázis oldalán fut.
 ## Tesztelés
 
 Az API a Swagger felületen (`/swagger`) próbálható ki.
+
+## Hitelesítés és jogosultságok
+
+Az API ASP.NET Core Identity-t és rövid élettartamú JWT access tokent használ. Az access és refresh token `HttpOnly`, `Secure`, `SameSite=None` sütiben érkezik; a refresh token adatbázisba csak SHA-256 hash formájában kerül, és frissítéskor rotálódik. A sütivel hitelesített, módosító kérésekhez CSRF-token szükséges.
+
+Az első indítás előtt állítsd be a titkokat user secrets segítségével (a jelszót és a JWT-kulcsot ne tedd forráskódba):
+
+```powershell
+cd WebApplication1
+dotnet user-secrets set "Jwt:SigningKey" "<legalább 32 UTF-8 bájtos, véletlen kulcs>"
+dotnet user-secrets set "AdminBootstrap:Email" "admin@example.com"
+dotnet user-secrets set "AdminBootstrap:Password" "<erős, legalább 12 karakteres jelszó>"
+```
+
+Ezután alkalmazd az új migrációt, majd indítsd el az API-t:
+
+```powershell
+dotnet ef database update
+dotnet run --launch-profile https
+```
+
+Az alkalmazás nem futtat migrációt automatikusan. Induláskor létrehozza a `Guest` és `Admin` szerepkört, valamint a konfigurált admin felhasználót; ehhez az Identity-migrációnak már alkalmazva kell lennie. A fejlesztői CORS-engedélyezés alapértelmezett originjei a Vite `localhost:5173` címei, további origin a `Cors:AllowedOrigins` konfigurációban adható meg.
+
+### Hitelesítési végpontok
+
+| Módszer | Útvonal | Jogosultság |
+|---|---|---|
+| `GET` | `/api/auth/csrf` | nyilvános; CSRF-token lekérése |
+| `POST` | `/api/auth/register` | nyilvános; Guest fiók és kapcsolódó vendégrekord létrehozása |
+| `POST` | `/api/auth/login` | nyilvános; bejelentkezési próbálkozás IP-nként korlátozva |
+| `POST` | `/api/auth/logout` | token visszavonása és sütik törlése |
+| `POST` | `/api/auth/refresh` | refresh token rotálása |
+| `GET` | `/api/auth/me` | bejelentkezett felhasználó |
+| `PUT` | `/api/auth/profile` | saját profil módosítása |
+| `PUT` | `/api/auth/change-password` | saját jelszó módosítása; refresh tokenek visszavonása |
+| `GET` | `/api/admin/users` | Admin felhasználólista |
+| `GET` | `/api/admin/users/roles` | Admin hozzárendelhető szerepkörei |
+| `PUT` | `/api/admin/users/{id}/role` | Admin szerepkör módosítása |
+
+A böngészős kliens minden módosító kérés előtt kérje le a `/api/auth/csrf` választ, őrizze meg a `requestToken` értéket memóriában, és küldje `X-CSRF-TOKEN` fejlécben. Axios esetén a kéréseknél `withCredentials: true` szükséges. A JWT és a refresh token JavaScriptből nem olvasható.
+
+### Végpont-jogosultságok
+
+- A szobatípusok, szobák, elérhetőség és értékelések olvasása nyilvános.
+- A Guest csak a `/api/bookings/mine` útvonalon kérheti le saját foglalásait; foglaláskor a backend az Identity-fiókból veszi a `GuestId`-t, a kliens által küldött értéket figyelmen kívül hagyja.
+- A Guest csak saját foglalását mondhatja le, az eredeti állapotátmeneti és lemondási szabályok szerint; más állapotváltás adminisztrátori művelet.
+- A Guest csak saját, lezárt foglalásához adhat le értékelést.
+- A szobák, szobatípusok, vendégek, foglalások, riportok és értékelések adminisztratív módosítása Admin szerepkört igényel. A védelem szerveroldali.
+- A kapcsolt vendég adminisztrátori módosítása az Identity-profilt is szinkronizálja; a vendég törlése a hozzá tartozó Identity-fiókot is törli. A meglévő törlési kaszkád miatt a kapcsolt foglalások és értékelések is törlődnek.
+
+Az új kérések kipróbálásához lásd a [`WebApplication1/Auth.http`](WebApplication1/Auth.http) fájlt.
+
+## Frontend
+
+A `panzio/` mappa egy React 19 + TypeScript + Vite webalkalmazást tartalmaz. A vendégoldal és az adminisztráció külön elrendezést használ; az API-kéréseket Axios, a lekérdezéseket TanStack Query, az űrlapokat React Hook Form és Zod kezeli.
+
+Indítsd el előbb az API-t a fenti beállításokkal, majd egy másik terminálban:
+
+```powershell
+cd panzio
+npm install
+npm run dev
+```
+
+A Vite alapértelmezett címe `http://localhost:5173`, az API alapértelmezett címe `https://localhost:7192/api`. Eltérő API-címhez állítsd be a `VITE_API_BASE_URL` környezeti változót, például:
+
+```powershell
+$env:VITE_API_BASE_URL = "https://localhost:7192/api"
+npm run dev
+```
+
+A böngészőnek megbíznia kell az ASP.NET Core HTTPS fejlesztői tanúsítványában. A kliens a hitelesítési sütiket nem olvassa és nem tárolja JavaScriptből; a módosító kérésekhez szükséges CSRF-token memóriában marad.
+
+Főbb vendégfunkciók: szabad szobák keresése, fiók létrehozása és belépés, foglalás, saját foglalások megtekintése és lemondása, profil- és jelszómódosítás, értékelés leadása. Az adminfelületen foglalások állapotai kezelhetők, szobák és szobatípusok szerkeszthetők, vendégek és értékelések kezelhetők, szerepkörök módosíthatók, valamint riportok és grafikonok tekinthetők meg.
+
+Frontend-ellenőrzés:
+
+```powershell
+cd panzio
+npm run build
+npm run lint
+```
+
+Az alkalmazás jelenlegi vizuális arculata és külső fotói bemutató jellegűek. Élesítés előtt igazítsd a panzió tényleges márkájához, helyszínéhez, saját fotóihoz és elérhetőségeihez.
