@@ -7,13 +7,13 @@ namespace WebApplication1.Models
         public int Id { get; set; }
 
 
-        [Required(ErrorMessage = "Kötelező!")]
+        [Required(ErrorMessage = "Kötelező!"), MaxLength(100)]
         public string Name { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Kötelező!")]
+        [Required(ErrorMessage = "Kötelező!"), EmailAddress]
         public string Email { get; set; } = string.Empty;
-        
-        public string PhoneNumber { get; set; } = string.Empty;
+
+        public string? PhoneNumber { get; set; }
 
         [Required(ErrorMessage = "Kötelező!")]
         public DateOnly RegisteredAt { get; set; }
