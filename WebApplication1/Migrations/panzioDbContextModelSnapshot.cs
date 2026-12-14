@@ -17,6 +17,47 @@ namespace WebApplication1.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("AdditionalServiceBooking", b =>
+                {
+                    b.Property<int>("AdditionalServicesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingsId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("AdditionalServicesId", "BookingsId");
+
+                    b.HasIndex("BookingsId");
+
+                    b.ToTable("AdditionalServiceBooking");
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.AdditionalService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Price")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AdditionalServices");
+                });
+
             modelBuilder.Entity("WebApplication1.Models.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -474,6 +515,21 @@ namespace WebApplication1.Migrations
                             Name = "Apartman",
                             PricePerNight = 35000.0
                         });
+                });
+
+            modelBuilder.Entity("AdditionalServiceBooking", b =>
+                {
+                    b.HasOne("WebApplication1.Models.AdditionalService", null)
+                        .WithMany()
+                        .HasForeignKey("AdditionalServicesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebApplication1.Models.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WebApplication1.Models.Booking", b =>
