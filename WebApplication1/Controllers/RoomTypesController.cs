@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
@@ -30,6 +31,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<List<RoomTypeDto>>> GetAll()
         {
             var roomTypes = await _context.RoomTypes
@@ -41,6 +43,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<RoomTypeDto>> GetById(int id)
         {
             var roomType = await _context.RoomTypes
@@ -55,6 +58,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<RoomTypeDto>> Create(CreateRoomTypeDto dto)
         {
             if (await _context.RoomTypes.AnyAsync(rt => rt.Name == dto.Name))
@@ -75,6 +79,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id, UpdateRoomTypeDto dto)
         {
             var roomType = await _context.RoomTypes.FindAsync(id);
@@ -94,6 +99,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var roomType = await _context.RoomTypes.FindAsync(id);

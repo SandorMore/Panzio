@@ -1,9 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using WebApplication1.Models;
 
 namespace WebApplication1.Data
 {
-    public class panzioDbContext : DbContext
+    public class panzioDbContext : IdentityDbContext<ApplicationUser, IdentityRole<int>, int>
     {
         public panzioDbContext(DbContextOptions<panzioDbContext> options) : base(options)
         {
@@ -15,9 +17,13 @@ namespace WebApplication1.Data
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Room> Rooms { get; set; }
         public DbSet<RoomType> RoomTypes { get; set; }
+        public DbSet<AdditionalService> AdditionalServices { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            base.OnModelCreating(modelBuilder);
+
             // Egy foglaláshoz legfeljebb egy értékelés tartozhat (1:1)
             modelBuilder.Entity<Review>()
                 .HasOne(r => r.Booking)
@@ -42,6 +48,46 @@ namespace WebApplication1.Data
             modelBuilder.Entity<Guest>()
                 .HasIndex(g => g.Email)
                 .IsUnique();
+
+            modelBuilder.Entity<Guest>()
+                .HasIndex(g => g.UserId)
+                .IsUnique();
+
+            modelBuilder.Entity<Guest>()
+                .HasOne(guest => guest.User)
+                .WithOne(user => user.Guest)
+                .HasForeignKey<Guest>(guest => guest.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<RefreshToken>(entity =>
+            {
+                entity.HasIndex(token => token.TokenHash).IsUnique();
+                entity.Property(token => token.TokenHash).HasMaxLength(64).IsRequired();
+                entity.HasOne(token => token.User)
+                    .WithMany()
+                    .HasForeignKey(token => token.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<AdditionalService>()
+                .HasIndex(service => service.Name)
+                .IsUnique();
+
+            modelBuilder.SharedTypeEntity<Dictionary<string, object>>("AdditionalServiceBooking", entity =>
+            {
+                entity.IndexerProperty<int>("AdditionalServicesId");
+                entity.IndexerProperty<int>("BookingsId");
+                entity.HasKey("AdditionalServicesId", "BookingsId");
+                entity.HasIndex("BookingsId");
+                entity.HasOne<AdditionalService>()
+                    .WithMany()
+                    .HasForeignKey("AdditionalServicesId")
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Booking>()
+                    .WithMany()
+                    .HasForeignKey("BookingsId")
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             modelBuilder.Entity<Booking>(entity =>
             {

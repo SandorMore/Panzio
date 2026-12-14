@@ -1,32 +1,37 @@
-# React + TypeScript + Vite
+# Panzió webalkalmazás
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Reszponzív React + TypeScript frontend vendégfoglalási felülettel és külön adminisztrációs elrendezéssel.
 
-Currently, two official plugins are available:
+## Fejlesztői indítás
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Előfeltétel a Node.js olyan verziója, amelyet a projektben rögzített Vite támogat. Az API-t előbb állítsd be és indítsd el a [repository fő README-je](../README.md) szerint; a frontend HTTPS-en kommunikál vele.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Alapértelmezett fejlesztői cím: `http://localhost:5173`. Az API alapértelmezett címe `https://localhost:7192/api`; ezt a `VITE_API_BASE_URL` környezeti változóval lehet felülírni:
+
+```powershell
+$env:VITE_API_BASE_URL = "https://localhost:7192/api"
+npm run dev
+```
+
+A böngészőnek megbízhatónak kell tekintenie a backend HTTPS fejlesztői tanúsítványát. A tokeneket a backend `HttpOnly` sütiben kezeli; a frontend csak a CSRF-kéréshez szükséges tokent tartja memóriában.
+
+## Oldalak
+
+- **Vendégoldal:** panzióbemutató, elérhetőségkereső, szobatípusok, értékelések, fiók létrehozása és belépés.
+- **Foglalás:** hitelesített vendég foglalásának rögzítése és visszaigazolási állapot megjelenítése.
+- **Vendégfiók:** saját foglalások, lemondás az üzleti szabályok szerint, profil- és jelszómódosítás, értékelés leadása lezárt foglalásról.
+- **Adminfelület:** riportok és grafikonok, foglalási állapotok, szobák és szobatípusok, vendégek, értékelések és felhasználói szerepkörök kezelése.
+
+## Ellenőrzés
+
+```powershell
+npm run build
+npm run lint
+```
+
+A jelenlegi márkanév, szövegek és külső fotók bemutató jellegűek. Éles használat előtt cseréld a tényleges panzió arculatára, helyszínére, saját képeire és elérhetőségeire. A fotók Unsplashről, a betűtípusok Google Fonts szolgáltatásból töltődnek be.
