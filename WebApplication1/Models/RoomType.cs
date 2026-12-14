@@ -12,11 +12,11 @@ namespace WebApplication1.Models
         [Required(ErrorMessage = "Kötelező!"), Range(1, 10)]
         public int Capacity { get; set; }
 
-        [Required(ErrorMessage = "Kötelező!"), Range(1, int.MaxValue)]
+        [Required(ErrorMessage = "Kötelező!"), Range(0.01, double.MaxValue)]
         public double PricePerNight { get; set; }
 
         [MaxLength(1000)]
-        public string Description { get; set; } = string.Empty;
+        public string? Description { get; set; }
 
         public List<Room> Rooms { get; set; } = new();
     }

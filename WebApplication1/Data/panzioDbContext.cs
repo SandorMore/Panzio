@@ -28,6 +28,43 @@ namespace WebApplication1.Data
             modelBuilder.Entity<Room>()
                 .HasIndex(r => r.Number)
                 .IsUnique();
+
+            modelBuilder.Entity<RoomType>(entity =>
+            {
+                entity.HasIndex(rt => rt.Name).IsUnique();
+                entity.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_RoomTypes_Capacity", "\"Capacity\" BETWEEN 1 AND 10");
+                    t.HasCheckConstraint("CK_RoomTypes_PricePerNight", "\"PricePerNight\" > 0");
+                });
+            });
+
+            modelBuilder.Entity<Guest>()
+                .HasIndex(g => g.Email)
+                .IsUnique();
+
+            modelBuilder.Entity<Booking>(entity =>
+            {
+                // Az állapot szövegként kerül az adatbázisba, hogy olvasható legyen
+                entity.Property(b => b.Status)
+                    .HasConversion<string>()
+                    .HasMaxLength(20)
+                    .HasDefaultValue(BookingStatus.Pending);
+
+                entity.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_Bookings_Dates", "\"CheckOutDate\" > \"CheckInDate\"");
+                    t.HasCheckConstraint("CK_Bookings_NumberOfGuests", "\"NumberOfGuests\" >= 1");
+                    t.HasCheckConstraint("CK_Bookings_TotalPrice", "\"TotalPrice\" >= 0");
+                    t.HasCheckConstraint("CK_Bookings_Status",
+                        "\"Status\" IN ('Pending', 'Confirmed', 'CheckedIn', 'CheckedOut', 'Cancelled')");
+                });
+            });
+
+            modelBuilder.Entity<Review>()
+                .ToTable(t => t.HasCheckConstraint("CK_Reviews_Rating", "\"Rating\" BETWEEN 1 AND 5"));
+
+            modelBuilder.Seed();
         }
     }
 }
