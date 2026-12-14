@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using WebApplication1.Data;
 
 namespace WebApplication1
 {
@@ -11,6 +13,9 @@ namespace WebApplication1
 
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+            builder.Services.AddDbContext<panzioDbContext>(options =>
+                options.UseSqlite(builder.Configuration.GetConnectionString("DefaultDatabase")));
             builder.Services.AddOpenApi();
 
             var app = builder.Build();
