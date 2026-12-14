@@ -1,1 +1,287 @@
-# Panzio
+# Panzió – szállásfoglalási rendszer
+
+Egy kisebb panzió foglalási rendszerének REST API háttérszolgáltatása. A rendszer kezeli a szobatípusokat, a szobákat, a vendégeket, a foglalásokat és az értékeléseket. A foglalásokra vonatkozó szabályokat a szerver oldalon érvényesíti, és kimutatásokat ad a panzió üzemeltetőinek.
+
+## Technológiák
+
+- .NET 10, ASP.NET Core Web API (controllerek)
+- Entity Framework Core 10 (Code First, migrációk)
+- SQLite adatbázis
+- OpenAPI + Swagger UI
+
+## Indítás
+
+### Előfeltételek
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- Entity Framework Core parancssori eszköz:
+
+```bash
+dotnet tool install --global dotnet-ef
+```
+
+### Lépések
+
+1. A tároló klónozása után lépj be a projekt mappájába:
+
+   ```bash
+   cd WebApplication1
+   ```
+
+2. A függőségek telepítése:
+
+   ```bash
+   dotnet restore
+   ```
+
+3. Az adatbázis létrehozása a migrációkból. Ez a kezdeti adatokat is betölti:
+
+   ```bash
+   dotnet ef database update
+   ```
+
+   Az adatbázis a `WebApplication1/PanzioDb.db` fájlba kerül. A kapcsolati karakterlánc az `appsettings.json` fájlban található (`ConnectionStrings:DefaultDatabase`).
+
+4. Az alkalmazás indítása:
+
+   ```bash
+   dotnet run --launch-profile https
+   ```
+
+5. A Swagger felület elérhető a böngészőben: <https://localhost:7192/swagger>
+   (HTTP-n: <http://localhost:5275/swagger>). Az OpenAPI leírás: `/openapi/v1.json`.
+
+Az adatbázis bármikor újra létrehozható az alapállapotában:
+
+```bash
+dotnet ef database drop --force
+```
+
+```bash
+dotnet ef database update
+```
+
+## Projektszerkezet
+
+| Mappa / fájl | Tartalom |
+|---|---|
+| `Models/` | Adatbázis-entitások (`RoomType`, `Room`, `Guest`, `Booking`, `Review`) és a `BookingStatus` felsorolás |
+| `Data/panzioDbContext.cs` | EF Core adatbázis-környezet: kapcsolatok, egyedi indexek, CHECK megszorítások |
+| `Data/SeedData.cs` | Kezdeti adatok |
+| `Migrations/` | EF Core migrációk |
+| `DTOs/` | Adatátviteli objektumok, a bejövő adatok érvényesítésével |
+| `Program.cs` | Szolgáltatások regisztrálása (függőséginjektálás), HTTP pipeline, Swagger |
+
+## Adatmodell
+
+```mermaid
+erDiagram
+    RoomType ||--o{ Room : "tartalmaz"
+    Room ||--o{ Booking : "foglalható"
+    Guest ||--o{ Booking : "foglal"
+    Booking ||--o| Review : "értékelhető"
+
+    RoomType {
+        int Id PK
+        string Name "kötelező, max. 50, egyedi"
+        int Capacity "kötelező, 1-10"
+        double PricePerNight "kötelező, > 0"
+        string Description "nem kötelező"
+    }
+    Room {
+        int Id PK
+        int Number "kötelező, egyedi"
+        int Floor "kötelező"
+        int RoomTypeId FK "kötelező"
+        bool IsActive "kötelező"
+    }
+    Guest {
+        int Id PK
+        string Name "kötelező, max. 100"
+        string Email "kötelező, egyedi"
+        string PhoneNumber "nem kötelező"
+        date RegisteredAt "kötelező"
+    }
+    Booking {
+        int Id PK
+        int GuestId FK "kötelező"
+        int RoomId FK "kötelező"
+        date CheckInDate "kötelező"
+        date CheckOutDate "kötelező, > CheckInDate"
+        int NumberOfGuests "kötelező, >= 1"
+        string Status "kötelező, 5 érték"
+        double TotalPrice "kötelező, >= 0"
+        date CreatedAt "kötelező"
+    }
+    Review {
+        int Id PK
+        int BookingId FK "kötelező, egyedi"
+        int Rating "kötelező, 1-5"
+        string Comment "nem kötelező"
+        date CreatedAt "kötelező"
+    }
+```
+
+### Kapcsolatok
+
+| Kapcsolat | Típus |
+|---|---|
+| RoomType – Room | egy szobatípushoz több szoba tartozik (1:N) |
+| Room – Booking | egy szobához több foglalás tartozik, különböző időszakokra (1:N) |
+| Guest – Booking | egy vendéghez több foglalás tartozik (1:N) |
+| Booking – Review | egy foglaláshoz legfeljebb egy értékelés tartozik (1:0..1) |
+
+### Adatbázis-szintű megszorítások
+
+A megszorítások nemcsak a DTO-k érvényesítésében, hanem az adatbázisban is érvényesülnek:
+
+| Tábla | Megszorítás | Megvalósítás |
+|---|---|---|
+| RoomTypes | `Name` egyedi | `IX_RoomTypes_Name` egyedi index |
+| RoomTypes | `Capacity` 1 és 10 között | `CK_RoomTypes_Capacity` |
+| RoomTypes | `PricePerNight` pozitív | `CK_RoomTypes_PricePerNight` |
+| Rooms | `Number` egyedi | `IX_Rooms_Number` egyedi index |
+| Guests | `Email` egyedi | `IX_Guests_Email` egyedi index |
+| Bookings | a távozás az érkezés napjánál későbbi | `CK_Bookings_Dates` |
+| Bookings | `NumberOfGuests` legalább 1 | `CK_Bookings_NumberOfGuests` |
+| Bookings | `TotalPrice` nem negatív | `CK_Bookings_TotalPrice` |
+| Bookings | `Status` csak az öt megengedett érték egyike | `CK_Bookings_Status` |
+| Reviews | `Rating` 1 és 5 között | `CK_Reviews_Rating` |
+| Reviews | foglalásonként legfeljebb egy értékelés | `IX_Reviews_BookingId` egyedi index |
+
+A kötelező mezők `NOT NULL` oszlopként jönnek létre. A hosszkorlátokat (`MaxLength`) az SQLite nem érvényesíti, ezeket a DTO-k ellenőrzik.
+
+### Foglalási állapotok
+
+| Érték | Jelentés |
+|---|---|
+| `Pending` | függő |
+| `Confirmed` | megerősített |
+| `CheckedIn` | bejelentkezett |
+| `CheckedOut` | kijelentkezett (lezárult) |
+| `Cancelled` | lemondott |
+
+Az állapot az adatbázisban és a JSON-válaszokban is szövegként szerepel.
+
+### Törlési viselkedés
+
+Jelenleg minden kapcsolat az EF Core alapértelmezése szerint kaszkádolt törlésű. Egy szobatípus törlése a hozzá tartozó szobákat törli, egy szoba vagy vendég törlése a foglalásait, egy foglalás törlése pedig az értékelését.
+
+## Kezdeti adatok
+
+A migrációk a következő adatokat töltik be:
+
+- **4 szobatípus:** Egyágyas (1 fő, 12 000 Ft), Kétágyas (2 fő, 18 000 Ft), Családi (4 fő, 28 000 Ft), Apartman (5 fő, 35 000 Ft)
+- **8 szoba** három emeleten; a 104-es szoba inaktív, nem foglalható
+- **5 vendég**
+- **10 foglalás** minden állapotban: 4 kijelentkezett, 2 bejelentkezett, 2 megerősített, 1 függő, 1 lemondott
+- **3 értékelés** lezárult foglalásokhoz
+
+A kezdeti adatok megfelelnek az üzleti szabályoknak: nincs átfedő érvényes foglalás, a létszám nem lépi túl a kapacitást, a teljes ár az éjszakák számából és az éjszakánkénti árból adódik.
+
+## Üzleti szabályok
+
+A szerver a következő szabályokat érvényesíti. Szabálysértés esetén a kérést érthető hibaüzenettel és megfelelő státuszkóddal utasítja vissza.
+
+1. Egy szobára ugyanarra az időszakra nem lehet két érvényes (nem lemondott) foglalás.
+2. Csak aktív szoba foglalható.
+3. A vendégek száma nem haladhatja meg a szoba típusának kapacitását.
+4. A távozás napjának az érkezés napjánál későbbinek kell lennie.
+5. A foglalás teljes ára az éjszakák száma és a szobatípus éjszakánkénti ára alapján, a foglalás rögzítésekor számítódik ki.
+6. Az új foglalás állapota `Pending`.
+7. A foglalás állapota csak értelmes sorrendben változhat:
+
+   | Jelenlegi állapot | Lehetséges új állapot |
+   |---|---|
+   | `Pending` | `Confirmed`, `Cancelled` |
+   | `Confirmed` | `CheckedIn`, `Cancelled` |
+   | `CheckedIn` | `CheckedOut` |
+   | `CheckedOut` | – (lezárult) |
+   | `Cancelled` | – (lezárult) |
+
+8. A foglalás lemondása csak az érkezés napja előtt lehetséges.
+9. Értékelést csak lezárult (`CheckedOut`) foglalásra lehet adni, foglalásonként legfeljebb egyet.
+10. Egy e-mail címmel csak egy vendég regisztrálhat, és két szobának nem lehet azonos a száma.
+
+## Érvényesítés és hibakezelés
+
+| Helyzet | Státuszkód |
+|---|---|
+| Sikeres lekérdezés, módosítás | `200 OK` |
+| Sikeres létrehozás | `201 Created` |
+| Sikeres törlés | `204 No Content` |
+| Hibás vagy hiányzó adat (DTO-érvényesítés) | `400 Bad Request` |
+| Nem létező erőforrás | `404 Not Found` |
+| Ütköző kérés (átfedő foglalás, foglalt e-mail cím vagy szobaszám) | `409 Conflict` |
+| Üzleti szabály megsértése (pl. érvénytelen állapotváltás) | `422 Unprocessable Entity` |
+
+A bejövő adatokat a `DTOs` mappa osztályai érvényesítik adatannotációkkal (`Required`, `Range`, `MaxLength`, `EmailAddress`, `Phone`). A dátumpárok sorrendjét az `IValidatableObject` interfész ellenőrzi. A hibaüzenetek magyar nyelvűek.
+
+## Végpontok
+
+Az API nem ad vissza adatbázis-entitásokat, az adatátvitel a `DTOs` mappa osztályain keresztül történik. A listák rendezhetők és lapozhatók (`Page`, `PageSize`, `SortBy`, `SortDescending`), a válasz tartalmazza az összes találat számát (`TotalCount`).
+
+### Szobatípusok – `/api/roomtypes`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/roomtypes` | szobatípusok listája |
+| `GET` | `/api/roomtypes/{id}` | egy szobatípus |
+| `POST` | `/api/roomtypes` | új szobatípus |
+| `PUT` | `/api/roomtypes/{id}` | szobatípus módosítása |
+| `DELETE` | `/api/roomtypes/{id}` | szobatípus törlése |
+
+### Szobák – `/api/rooms`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/rooms` | szobák listája (rendezés, lapozás) |
+| `GET` | `/api/rooms/{id}` | egy szoba |
+| `GET` | `/api/rooms/available?checkInDate=&checkOutDate=&numberOfGuests=` | szabad szobák keresése időszak és kapacitás szerint |
+| `POST` | `/api/rooms` | új szoba |
+| `PUT` | `/api/rooms/{id}` | szoba módosítása |
+| `DELETE` | `/api/rooms/{id}` | szoba törlése |
+
+### Vendégek – `/api/guests`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/guests` | vendégek listája (rendezés, lapozás) |
+| `GET` | `/api/guests/{id}` | egy vendég |
+| `POST` | `/api/guests` | új vendég |
+| `PUT` | `/api/guests/{id}` | vendég módosítása |
+| `DELETE` | `/api/guests/{id}` | vendég törlése |
+
+### Foglalások – `/api/bookings`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/bookings?from=&to=&status=&guestId=` | foglalások szűrése időszak, állapot és vendég szerint (rendezés, lapozás) |
+| `GET` | `/api/bookings/{id}` | egy foglalás |
+| `POST` | `/api/bookings` | új foglalás |
+| `PUT` | `/api/bookings/{id}` | foglalás módosítása |
+| `PATCH` | `/api/bookings/{id}/status` | foglalás állapotának módosítása |
+| `DELETE` | `/api/bookings/{id}` | foglalás törlése |
+
+### Értékelések – `/api/reviews`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/reviews` | értékelések listája |
+| `GET` | `/api/reviews/{id}` | egy értékelés |
+| `POST` | `/api/reviews` | új értékelés lezárult foglaláshoz |
+
+### Kimutatások – `/api/reports`
+
+| Módszer | Útvonal | Leírás |
+|---|---|---|
+| `GET` | `/api/reports/occupancy?from=&to=` | foglaltság szobatípusonként |
+| `GET` | `/api/reports/revenue?from=&to=` | bevétel havonta |
+| `GET` | `/api/reports/room-ratings` | átlagos értékelés szobánként |
+| `GET` | `/api/reports/top-guests` | a legtöbbet foglaló vendégek |
+
+A szűrés, a lapozás és az összesítés az adatbázis oldalán fut.
+
+## Tesztelés
+
+Az API a Swagger felületen (`/swagger`) próbálható ki.
