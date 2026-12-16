@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router'
 import api, { getApiError } from '../lib/api'
 import { formatPrice } from '../lib/format'
 import { InlineError, PageLoader, SectionHeading } from '../components/Ui'
-import type { Room, RoomType, Review } from '../types'
+import type { PagedResult, Room, Review } from '../types'
 
 const photos = [
   'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1100&q=85',
@@ -39,10 +39,11 @@ export default function HomePage() {
   const [availableRooms, setAvailableRooms] = useState<Room[] | null>(null)
   const [searchValues, setSearchValues] = useState<SearchValues | null>(null)
   const [searchError, setSearchError] = useState('')
-  const { data: roomTypes = [], isLoading: roomsLoading, error: roomTypeError } = useQuery({
-    queryKey: ['roomTypes'],
-    queryFn: async () => (await api.get<RoomType[]>('/roomtypes')).data,
+  const { data: roomPage, isLoading: roomsLoading, error: roomError } = useQuery({
+    queryKey: ['public-rooms'],
+    queryFn: async () => (await api.get<PagedResult<Room>>('/rooms', { params: { page: 1, pageSize: 100 } })).data,
   })
+  const rooms = roomPage?.items.filter((room) => room.isActive) ?? []
   const { data: reviews = [], error: reviewsError, isLoading: reviewsLoading } = useQuery({
     queryKey: ['public-reviews'],
     queryFn: async () => (await api.get<Review[]>('/reviews')).data,
@@ -92,11 +93,11 @@ export default function HomePage() {
     navigate(`/foglalas?${params}`)
   }
 
-  const searchByType = (type: RoomType) => {
+  const searchByRoom = (room: Room) => {
     const values: SearchValues = {
       checkInDate: localDateAfter(7),
       checkOutDate: localDateAfter(9),
-      numberOfGuests: Math.min(type.capacity, 2),
+      numberOfGuests: Math.min(room.capacity, 2),
     }
     searchMutation.mutate(values)
     setSearchValues(values)
@@ -108,7 +109,7 @@ export default function HomePage() {
 
   return (
     <>
-      <section className="hero">
+      <section className="hero" id="hero">
         <div className="hero-image" />
         <div className="hero-content page-container">
           <div className="hero-copy">
@@ -197,19 +198,21 @@ export default function HomePage() {
               title={availableRooms ? 'Ezek a szobák várnak rád.' : 'Minden szoba egy kis történet.'}
               description={availableRooms && searchValues
                 ? `${searchValues.checkInDate} – ${searchValues.checkOutDate} · ${searchValues.numberOfGuests} vendég`
-                : 'Négyféle szoba, egy közös érzés: itt jó pihenni.'}
+                : `${rooms.length} különálló, aktív szoba közül választhatsz.`}
             />
             {availableRooms && (
-              <button type="button" className="outline-button" onClick={() => setAvailableRooms(null)}>
-                Minden szobatípus
+              <button type="button" className="outline-button" onClick={() => {
+                setAvailableRooms(null)
+                setSearchValues(null)
+              }}>
+                Összes aktív szoba
               </button>
             )}
           </div>
 
-          {roomsLoading && !availableRooms && <PageLoader label="Szobáink betöltése…" />}
-          {roomTypeError && <InlineError message="A szobatípusok most nem érhetők el. Próbáld újra később." />}
-
-          {availableRooms ? (
+          {!availableRooms && roomsLoading ? <PageLoader label="Szobáink betöltése…" />
+            : !availableRooms && roomError ? <InlineError message={getApiError(roomError, 'A szobák most nem érhetők el. Próbáld újra később.')} />
+              : availableRooms ? (
             availableRooms.length ? (
               <div className="room-grid">
                 {availableRooms.map((room, index) => (
@@ -220,7 +223,7 @@ export default function HomePage() {
                     </div>
                     <div className="room-card-content">
                       <div className="room-title-row">
-                        <div><span className="room-number">0{room.number}</span><h3>{room.roomTypeName}</h3></div>
+                        <div><span className="room-number">{String(room.number).padStart(3, '0')}</span><h3>{room.roomTypeName}</h3></div>
                         <span className="room-price">{formatPrice(room.pricePerNight)}<small> / éj</small></span>
                       </div>
                       <div className="room-meta"><span>{room.capacity} főig</span><span>·</span><span>{room.floor}. emelet</span></div>
@@ -242,27 +245,29 @@ export default function HomePage() {
                 }}>Dátum módosítása</button>
               </div>
             )
-          ) : (
+          ) : rooms.length ? (
             <div className="room-grid">
-              {roomTypes.slice(0, 4).map((type, index) => (
-                <article className="room-card" key={type.id}>
+              {rooms.map((room, index) => (
+                <article className="room-card" key={room.id}>
                   <div className="room-photo-wrap">
-                    <img src={photos[index]} alt={`${type.name} szoba`} className="room-photo" />
-                    <span className="photo-tag"><Leaf size={13} /> {type.capacity} főig</span>
+                    <img src={photos[index % photos.length]} alt={`${room.roomTypeName}, ${room.number}. szoba`} className="room-photo" />
+                    <span className="photo-tag"><Leaf size={13} /> {room.number}. szoba</span>
                   </div>
                   <div className="room-card-content">
                     <div className="room-title-row">
-                      <div><span className="room-number">KISLIGET · {String(type.id).padStart(2, '0')}</span><h3>{type.name}</h3></div>
-                      <span className="room-price">{formatPrice(type.pricePerNight)}<small> / éj</small></span>
+                      <div><span className="room-number">{String(room.number).padStart(3, '0')}</span><h3>{room.roomTypeName}</h3></div>
+                      <span className="room-price">{formatPrice(room.pricePerNight)}<small> / éj</small></span>
                     </div>
-                    <p className="room-description">{type.description ?? 'Minden apró részlet azért van, hogy igazán otthon érezd magad.'}</p>
-                    <button className="text-link room-select" type="button" onClick={() => searchByType(type)}>
+                    <div className="room-meta"><span>{room.capacity} főig</span><span>·</span><span>{room.floor}. emelet</span></div>
+                    <button className="text-link room-select" type="button" onClick={() => searchByRoom(room)}>
                       Megnézem a szabad szobákat <ArrowRight size={16} />
                     </button>
                   </div>
                 </article>
               ))}
             </div>
+          ) : (
+            <div className="reviews-empty">Jelenleg nincs aktív szobánk.</div>
           )}
         </div>
       </section>

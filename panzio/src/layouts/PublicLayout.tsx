@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { ArrowUpRight, Menu, Phone, Sparkles, X } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
 import { getApiError } from '../lib/api'
@@ -15,6 +15,16 @@ export default function PublicLayout() {
   const location = useLocation()
 
   const closeMenu = () => setMenuOpen(false)
+
+  useEffect(() => {
+    if (!location.hash) return
+
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [location.hash, location.key, location.pathname])
+
   const handleSignOut = async () => {
     try {
       await signOut()
@@ -32,10 +42,10 @@ export default function PublicLayout() {
           <Sparkles size={14} />
           <span>Természetközeli pihenés — tervezd meg a következő kikapcsolódást</span>
           <span className="announcement-divider">·</span>
-          <a href="/#foglalas">Közvetlen foglalás</a>
+          <Link to="/#foglalas">Közvetlen foglalás</Link>
         </div>
         <div className="nav-wrap">
-          <Link className="brand" to="/" onClick={closeMenu} aria-label="Kisliget Panzió – főoldal">
+          <Link className="brand" to="/#hero" onClick={closeMenu} aria-label="Kisliget Panzió – főoldal">
             <span className="brand-mark">K</span>
             <span className="brand-copy">
               <span>KISLIGET</span>
@@ -54,9 +64,9 @@ export default function PublicLayout() {
           </button>
 
           <nav className={`main-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Fő navigáció">
-            <NavLink to="/#szobak" onClick={closeMenu}>Szobáink</NavLink>
-            <NavLink to="/#elmenyek" onClick={closeMenu}>Élmények</NavLink>
-            <NavLink to="/#velemenyek" onClick={closeMenu}>Vendégeink mondták</NavLink>
+            <Link to="/#szobak" className={location.hash === '#szobak' ? 'active' : undefined} onClick={closeMenu}>Szobáink</Link>
+            <Link to="/#elmenyek" className={location.hash === '#elmenyek' ? 'active' : undefined} onClick={closeMenu}>Élmények</Link>
+            <Link to="/#velemenyek" className={location.hash === '#velemenyek' ? 'active' : undefined} onClick={closeMenu}>Vendégeink mondták</Link>
             <Link to="/#foglalas" className="mobile-contact" onClick={closeMenu}>
               <Phone size={15} /> Foglalási segítség
             </Link>
