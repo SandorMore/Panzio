@@ -92,3 +92,7 @@ X-CSRF-TOKEN: {{csrfToken}}
 ### Admin: delete an inappropriate review
 DELETE {{baseUrl}}/api/reviews/1
 X-CSRF-TOKEN: {{csrfToken}}
+
+## Admin :
+email -> kadar@admin.com
+password -> kadar_admin_1234
