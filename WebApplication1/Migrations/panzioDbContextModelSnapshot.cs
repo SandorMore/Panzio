@@ -680,6 +680,38 @@ namespace WebApplication1.Migrations
                             IsActive = true,
                             Number = 301,
                             RoomTypeId = 4
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Floor = 1,
+                            IsActive = true,
+                            Number = 105,
+                            RoomTypeId = 2
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Floor = 2,
+                            IsActive = true,
+                            Number = 204,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Floor = 2,
+                            IsActive = true,
+                            Number = 205,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Floor = 3,
+                            IsActive = true,
+                            Number = 302,
+                            RoomTypeId = 4
                         });
                 });
 

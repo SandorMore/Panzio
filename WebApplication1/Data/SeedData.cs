@@ -22,7 +22,11 @@ namespace WebApplication1.Data
                 new Room { Id = 5, Number = 201, Floor = 2, RoomTypeId = 2, IsActive = true },
                 new Room { Id = 6, Number = 202, Floor = 2, RoomTypeId = 3, IsActive = true },
                 new Room { Id = 7, Number = 203, Floor = 2, RoomTypeId = 3, IsActive = true },
-                new Room { Id = 8, Number = 301, Floor = 3, RoomTypeId = 4, IsActive = true }
+                new Room { Id = 8, Number = 301, Floor = 3, RoomTypeId = 4, IsActive = true },
+                new Room { Id = 9, Number = 105, Floor = 1, RoomTypeId = 2, IsActive = true },
+                new Room { Id = 10, Number = 204, Floor = 2, RoomTypeId = 3, IsActive = true },
+                new Room { Id = 11, Number = 205, Floor = 2, RoomTypeId = 3, IsActive = true },
+                new Room { Id = 12, Number = 302, Floor = 3, RoomTypeId = 4, IsActive = true }
             );
 
             modelBuilder.Entity<Guest>().HasData(
