@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -28,6 +28,19 @@ const searchSchema = z.object({
 
 type SearchValues = z.output<typeof searchSchema>
 
+function NatureSeal({ className }: { className: string }) {
+  return (
+    <div className={`nature-seal ${className}`} aria-hidden="true">
+      <span className="seal-orbit" />
+      <span className="seal-center">
+        <Leaf size={19} />
+        <strong>KISLIGET</strong>
+        <small>ERDŐSZÉLI PIHENÉS</small>
+      </span>
+    </div>
+  )
+}
+
 function localDateAfter(days: number) {
   const date = new Date()
   date.setDate(date.getDate() + days)
@@ -36,9 +49,36 @@ function localDateAfter(days: number) {
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const revealRoot = useRef<HTMLDivElement>(null)
   const [availableRooms, setAvailableRooms] = useState<Room[] | null>(null)
   const [searchValues, setSearchValues] = useState<SearchValues | null>(null)
   const [searchError, setSearchError] = useState('')
+
+  useEffect(() => {
+    const root = revealRoot.current
+    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const elements = root.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-stagger]')
+    if (!elements.length || !('IntersectionObserver' in window)) return
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' })
+
+    root.classList.add('reveal-ready')
+    elements.forEach((element) => observer.observe(element))
+
+    return () => {
+      observer.disconnect()
+      root.classList.remove('reveal-ready')
+    }
+  }, [])
+
   const { data: roomPage, isLoading: roomsLoading, error: roomError } = useQuery({
     queryKey: ['public-rooms'],
     queryFn: async () => (await api.get<PagedResult<Room>>('/rooms', { params: { page: 1, pageSize: 100 } })).data,
@@ -108,7 +148,7 @@ export default function HomePage() {
     : null
 
   return (
-    <>
+    <div className="home-page" ref={revealRoot}>
       <section className="hero" id="hero">
         <div className="hero-image" />
         <div className="hero-content page-container">
@@ -126,6 +166,7 @@ export default function HomePage() {
             <span className="caption-line" />
             <span>Elbújni a világ elől.<br />Megérkezni önmagadhoz.</span>
           </div>
+          <NatureSeal className="hero-seal" />
           <div className="hero-pagination"><span>01</span><i /><span>03</span></div>
         </div>
 
@@ -161,13 +202,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="intro-section page-container">
+      <section className="intro-section page-container" data-reveal>
         <div className="intro-image-wrap">
           <img
             src="https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1150&q=85"
             alt="Erdőszéli, otthonos vidéki pihenőhely"
             className="intro-image"
           />
+          <NatureSeal className="image-seal" />
           <div className="image-note">
             <span className="note-icon"><Leaf size={17} /></span>
             <span>Természetközeli<br /><strong>feltöltődés</strong></span>
@@ -190,7 +232,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="rooms-section section-pad" id="szobak">
+      <section className="rooms-section section-pad" id="szobak" data-reveal>
         <div className="page-container">
           <div className="rooms-header">
             <SectionHeading
@@ -272,12 +314,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="experience-section" id="elmenyek">
+      <section className="experience-section" id="elmenyek" data-reveal>
         <div className="experience-top page-container">
           <SectionHeading eyebrow="Több, mint egy szállás" title="Kisliget-pillanatok." description="Apró örömök, amikből aztán a legszebb emlékek lesznek." />
           <a className="text-link" href="#foglalas">Elindulok pihenni <ArrowRight size={16} /></a>
         </div>
-        <div className="experience-grid page-container">
+        <div className="experience-grid page-container" data-reveal-stagger>
           <article className="experience-card experience-large">
             <img src="https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=1200&q=85" alt="Hangulatos panzió a természet ölelésében" />
             <div className="experience-overlay"><span>01 / PIHENÉS</span><h3>Lassú reggelek,<br />friss levegő.</h3></div>
@@ -293,7 +335,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="quote-section">
+      <section className="quote-section" data-reveal>
         <div className="quote-mark">“</div>
         <div className="quote-content">
           <span className="eyebrow">Kedves szavak, amik velünk maradnak</span>
@@ -322,7 +364,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="reviews-section section-pad" id="velemenyek">
+      <section className="reviews-section section-pad" id="velemenyek" data-reveal>
         <div className="page-container">
           <div className="reviews-header">
             <SectionHeading eyebrow="Vendégeink szemével" title="Jó helyen vagy." description="A legszebb visszajelzés az, amikor valaki újra visszatér." />
@@ -343,7 +385,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="closing-cta">
+      <section className="closing-cta" data-reveal>
         <div className="closing-ornament"><Sparkles size={18} /></div>
         <span className="eyebrow">A következő emlék már vár</span>
         <h2>Hagyd magad mögött<br />a hétköznapokat.</h2>
@@ -352,12 +394,12 @@ export default function HomePage() {
         <div className="closing-ribbon"><Leaf size={14} /> Természetközeli pihenés</div>
       </section>
 
-      <div className="trust-strip page-container">
+      <div className="trust-strip page-container" data-reveal>
         <span><Check size={15} /> Közvetlen foglalás</span>
         <span><Star size={15} /> Személyes vendéglátás</span>
         <span><Leaf size={15} /> Természetközeli pihenés</span>
         <span><Sparkles size={15} /> Apró figyelmességek</span>
       </div>
-    </>
+    </div>
   )
 }
