@@ -420,6 +420,42 @@ namespace WebApplication1.Migrations
                             RoomId = 6,
                             Status = "Cancelled",
                             TotalPrice = 140000.0
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CheckInDate = new DateOnly(2026, 8, 2),
+                            CheckOutDate = new DateOnly(2026, 8, 5),
+                            CreatedAt = new DateOnly(2026, 7, 20),
+                            GuestId = 10,
+                            NumberOfGuests = 1,
+                            RoomId = 1,
+                            Status = "CheckedOut",
+                            TotalPrice = 36000.0
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CheckInDate = new DateOnly(2026, 8, 12),
+                            CheckOutDate = new DateOnly(2026, 8, 15),
+                            CreatedAt = new DateOnly(2026, 7, 25),
+                            GuestId = 11,
+                            NumberOfGuests = 2,
+                            RoomId = 3,
+                            Status = "CheckedOut",
+                            TotalPrice = 54000.0
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CheckInDate = new DateOnly(2026, 9, 1),
+                            CheckOutDate = new DateOnly(2026, 9, 5),
+                            CreatedAt = new DateOnly(2026, 8, 10),
+                            GuestId = 12,
+                            NumberOfGuests = 3,
+                            RoomId = 6,
+                            Status = "CheckedOut",
+                            TotalPrice = 112000.0
                         });
                 });
 
@@ -495,6 +531,27 @@ namespace WebApplication1.Migrations
                             Email = "horvath.julia@example.com",
                             Name = "Horváth Júlia",
                             RegisteredAt = new DateOnly(2026, 11, 3)
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Email = "reka.molnar@example.com",
+                            Name = "Molnár Réka",
+                            RegisteredAt = new DateOnly(2026, 7, 10)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Email = "daniel.farkas@example.com",
+                            Name = "Farkas Dániel",
+                            RegisteredAt = new DateOnly(2026, 7, 15)
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Email = "lilla.varga@example.com",
+                            Name = "Varga Lilla",
+                            RegisteredAt = new DateOnly(2026, 7, 25)
                         });
                 });
 
@@ -586,6 +643,30 @@ namespace WebApplication1.Migrations
                             BookingId = 3,
                             CreatedAt = new DateOnly(2026, 11, 10),
                             Rating = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BookingId = 20,
+                            Comment = "Nagyon nyugodt volt a pihenés, a szoba tiszta és kényelmes.",
+                            CreatedAt = new DateOnly(2026, 8, 6),
+                            Rating = 5
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BookingId = 21,
+                            Comment = "Kedves fogadtatás és kellemes környezet, szívesen visszatérünk.",
+                            CreatedAt = new DateOnly(2026, 8, 16),
+                            Rating = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BookingId = 22,
+                            Comment = "Tágas szoba, csendes környék, remek hétvége volt.",
+                            CreatedAt = new DateOnly(2026, 9, 6),
+                            Rating = 5
                         });
                 });
 
