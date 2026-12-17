@@ -172,10 +172,10 @@ Jelenleg minden kapcsolat az EF Core alapértelmezése szerint kaszkádolt törl
 A migrációk a következő adatokat töltik be:
 
 - **4 szobatípus:** Egyágyas (1 fő, 12 000 Ft), Kétágyas (2 fő, 18 000 Ft), Családi (4 fő, 28 000 Ft), Apartman (5 fő, 35 000 Ft)
-- **8 szoba** három emeleten; a 104-es szoba inaktív, nem foglalható
-- **5 vendég**
-- **10 foglalás** minden állapotban: 4 kijelentkezett, 2 bejelentkezett, 2 megerősített, 1 függő, 1 lemondott
-- **3 értékelés** lezárult foglalásokhoz
+- **12 szoba** három emeleten; a 104-es szoba inaktív, nem foglalható
+- **8 vendég**
+- **13 foglalás** minden állapotban: 7 kijelentkezett, 2 bejelentkezett, 2 megerősített, 1 függő, 1 lemondott
+- **6 értékelés** lezárult foglalásokhoz
 
 A kezdeti adatok megfelelnek az üzleti szabályoknak: nincs átfedő érvényes foglalás, a létszám nem lépi túl a kapacitást, a teljes ár az éjszakák számából és az éjszakánkénti árból adódik.
 
@@ -270,6 +270,7 @@ Az API nem ad vissza adatbázis-entitásokat, az adatátvitel a `DTOs` mappa osz
 | `GET` | `/api/reviews` | értékelések listája |
 | `GET` | `/api/reviews/{id}` | egy értékelés |
 | `POST` | `/api/reviews` | új értékelés lezárult foglaláshoz |
+| `DELETE` | `/api/reviews/{id}` | értékelés törlése (Admin) |
 
 ### Kimutatások – `/api/reports`
 
@@ -358,7 +359,9 @@ npm run dev
 
 A böngészőnek megbíznia kell az ASP.NET Core HTTPS fejlesztői tanúsítványában. A kliens a hitelesítési sütiket nem olvassa és nem tárolja JavaScriptből; a módosító kérésekhez szükséges CSRF-token memóriában marad.
 
-Főbb vendégfunkciók: szabad szobák keresése, fiók létrehozása és belépés, foglalás, saját foglalások megtekintése és lemondása, profil- és jelszómódosítás, értékelés leadása. Az adminfelületen foglalások állapotai kezelhetők, szobák és szobatípusok szerkeszthetők, vendégek és értékelések kezelhetők, szerepkörök módosíthatók, valamint riportok és grafikonok tekinthetők meg.
+Főbb vendégfunkciók: szabad szobák keresése, fiók létrehozása és belépés, foglalás, saját foglalások megtekintése és lemondása, profil- és jelszómódosítás, értékelés leadása. Az adminfelületen foglalások állapotai kezelhetők, szobák létrehozhatók, szerkeszthetők és törölhetők, szobatípusok létrehozhatók és törölhetők, vendégadatok módosíthatók és vendégek törölhetők, értékelések törölhetők, felhasználói szerepkörök módosíthatók, valamint a vezérlőpulton árbevételi és kihasználtsági grafikonok tekinthetők meg. A szobatípusok szerkesztésére van adminisztrátori API-végpont, de a jelenlegi webes adminfelületen nincs hozzá szerkesztő űrlap.
+
+A regisztrációs felület legalább 8 karaktert jelez, de a backend tényleges jelszóházirendje legalább 12 karaktert, továbbá számot, kis- és nagybetűt, valamint speciális karaktert követel meg.
 
 Frontend-ellenőrzés:
 
