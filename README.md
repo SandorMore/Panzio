@@ -1,10 +1,3 @@
-## Technológiák
-
-- .NET 10, ASP.NET Core Web API (controllerek)
-- Entity Framework Core 10 (Code First, migrációk)
-- SQLite adatbázis
-- OpenAPI + Swagger UI
-
 ## Indítás
 
 ### Előfeltételek
