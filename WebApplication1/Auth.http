@@ -95,4 +95,4 @@ X-CSRF-TOKEN: {{csrfToken}}
 
 ## Admin :
 email -> kadar@admin.com
-password -> kadar_admin_1234
+password -> Kadar_admin_1234
