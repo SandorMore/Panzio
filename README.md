@@ -51,15 +51,6 @@ dotnet tool install --global dotnet-ef
 5. A Swagger felület elérhető a böngészőben: <https://localhost:7192/swagger>
    (HTTP-n: <http://localhost:5275/swagger>). Az OpenAPI leírás: `/openapi/v1.json`.
 
-Az adatbázis bármikor újra létrehozható az alapállapotában:
-
-```bash
-dotnet ef database drop --force
-```
-
-```bash
-dotnet ef database update
-```
 
 ## Projektszerkezet
 
@@ -371,4 +362,27 @@ npm run build
 npm run lint
 ```
 
-Az alkalmazás jelenlegi vizuális arculata és külső fotói bemutató jellegűek. Élesítés előtt igazítsd a panzió tényleges márkájához, helyszínéhez, saját fotóihoz és elérhetőségeihez.
+
+## Teszteléshez: 
+
+ 
+Guest:  
+    - Email: sanyi@gmail.com
+    - Password: SanyiMore_1234
+
+    (Újat is létre lehet hozni)
+
+
+Admin:
+    - Admin: 
+        ☼ Email: admin@admin.com
+        ☼ Password: Admin?admin123
+    - Kadar:
+        ☼ Email: kadar@gmail.com
+        ☼ Password: Kadar_admin_1234
+
+
+
+## Önértékelés
+
+A projekt fejlesztése során Móré Sándor az adatbázis kialakításán, valamint az adatok kezeléséhez szükséges modellek és DTO-k elkészítésén dolgozott. Kádár Benedek László a controllerek és a weboldal kialakításáért felelt, így az API működése és a felhasználói felület is a projekt részeként készülhetett el. Bár a feladatokat megosztottuk, a munkát nem külön-külön végeztük: rendszeresen egyeztettünk, közösen ötleteltünk és terveztünk, valamint együtt alakítottuk ki a rendszer felépítését. A fejlesztés során segítettünk egymásnak a kódírásban és a felmerülő problémák megoldásában. Úgy gondoljuk, hogy a folyamatos együttműködésnek köszönhetően a különböző részek összehangoltan álltak össze egy teljes rendszerré.
