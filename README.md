@@ -1,7 +1,3 @@
-# Panzió – szállásfoglalási rendszer
-
-Egy kisebb panzió foglalási rendszerének REST API háttérszolgáltatása. A rendszer kezeli a szobatípusokat, a szobákat, a vendégeket, a foglalásokat és az értékeléseket. A foglalásokra vonatkozó szabályokat a szerver oldalon érvényesíti, és kimutatásokat ad a panzió üzemeltetőinek.
-
 ## Technológiák
 
 - .NET 10, ASP.NET Core Web API (controllerek)
@@ -63,84 +59,6 @@ dotnet tool install --global dotnet-ef
 | `DTOs/` | Adatátviteli objektumok, a bejövő adatok érvényesítésével |
 | `Program.cs` | Szolgáltatások regisztrálása (függőséginjektálás), HTTP pipeline, Swagger |
 
-## Adatmodell
-
-```mermaid
-erDiagram
-    RoomType ||--o{ Room : "tartalmaz"
-    Room ||--o{ Booking : "foglalható"
-    Guest ||--o{ Booking : "foglal"
-    Booking ||--o| Review : "értékelhető"
-
-    RoomType {
-        int Id PK
-        string Name "kötelező, max. 50, egyedi"
-        int Capacity "kötelező, 1-10"
-        double PricePerNight "kötelező, > 0"
-        string Description "nem kötelező"
-    }
-    Room {
-        int Id PK
-        int Number "kötelező, egyedi"
-        int Floor "kötelező"
-        int RoomTypeId FK "kötelező"
-        bool IsActive "kötelező"
-    }
-    Guest {
-        int Id PK
-        string Name "kötelező, max. 100"
-        string Email "kötelező, egyedi"
-        string PhoneNumber "nem kötelező"
-        date RegisteredAt "kötelező"
-    }
-    Booking {
-        int Id PK
-        int GuestId FK "kötelező"
-        int RoomId FK "kötelező"
-        date CheckInDate "kötelező"
-        date CheckOutDate "kötelező, > CheckInDate"
-        int NumberOfGuests "kötelező, >= 1"
-        string Status "kötelező, 5 érték"
-        double TotalPrice "kötelező, >= 0"
-        date CreatedAt "kötelező"
-    }
-    Review {
-        int Id PK
-        int BookingId FK "kötelező, egyedi"
-        int Rating "kötelező, 1-5"
-        string Comment "nem kötelező"
-        date CreatedAt "kötelező"
-    }
-```
-
-### Kapcsolatok
-
-| Kapcsolat | Típus |
-|---|---|
-| RoomType – Room | egy szobatípushoz több szoba tartozik (1:N) |
-| Room – Booking | egy szobához több foglalás tartozik, különböző időszakokra (1:N) |
-| Guest – Booking | egy vendéghez több foglalás tartozik (1:N) |
-| Booking – Review | egy foglaláshoz legfeljebb egy értékelés tartozik (1:0..1) |
-
-### Adatbázis-szintű megszorítások
-
-A megszorítások nemcsak a DTO-k érvényesítésében, hanem az adatbázisban is érvényesülnek:
-
-| Tábla | Megszorítás | Megvalósítás |
-|---|---|---|
-| RoomTypes | `Name` egyedi | `IX_RoomTypes_Name` egyedi index |
-| RoomTypes | `Capacity` 1 és 10 között | `CK_RoomTypes_Capacity` |
-| RoomTypes | `PricePerNight` pozitív | `CK_RoomTypes_PricePerNight` |
-| Rooms | `Number` egyedi | `IX_Rooms_Number` egyedi index |
-| Guests | `Email` egyedi | `IX_Guests_Email` egyedi index |
-| Bookings | a távozás az érkezés napjánál későbbi | `CK_Bookings_Dates` |
-| Bookings | `NumberOfGuests` legalább 1 | `CK_Bookings_NumberOfGuests` |
-| Bookings | `TotalPrice` nem negatív | `CK_Bookings_TotalPrice` |
-| Bookings | `Status` csak az öt megengedett érték egyike | `CK_Bookings_Status` |
-| Reviews | `Rating` 1 és 5 között | `CK_Reviews_Rating` |
-| Reviews | foglalásonként legfeljebb egy értékelés | `IX_Reviews_BookingId` egyedi index |
-
-A kötelező mezők `NOT NULL` oszlopként jönnek létre. A hosszkorlátokat (`MaxLength`) az SQLite nem érvényesíti, ezeket a DTO-k ellenőrzik.
 
 ### Foglalási állapotok
 
