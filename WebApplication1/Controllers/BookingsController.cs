@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using WebApplication1.Data;
 using WebApplication1.DTOs;
 using WebApplication1.Models;
@@ -11,14 +13,46 @@ namespace WebApplication1.Controllers
     public class BookingsController : ControllerBase
     {
         private readonly panzioDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public BookingsController(panzioDbContext context)
+        public BookingsController(panzioDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         [HttpGet]
-        public async Task<ActionResult<PagedResultDto<BookingDto>>> GetAll([FromQuery] BookingQueryDto query)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<PagedResultDto<BookingDto>>> GetAll(
+            [FromQuery] BookingQueryDto query,
+            CancellationToken cancellationToken)
+        {
+            return await GetPagedBookings(query, null, cancellationToken);
+        }
+
+        [HttpGet("mine")]
+        [Authorize(Roles = "Guest")]
+        public async Task<ActionResult<PagedResultDto<BookingDto>>> GetMine(
+            [FromQuery] BookingQueryDto query,
+            CancellationToken cancellationToken)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var guestId = user is null
+                ? null
+                : await _context.Guests
+                    .Where(guest => guest.UserId == user.Id)
+                    .Select(guest => (int?)guest.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+            if (!guestId.HasValue)
+                return Forbid();
+
+            return await GetPagedBookings(query, guestId.Value, cancellationToken);
+        }
+
+        private async Task<ActionResult<PagedResultDto<BookingDto>>> GetPagedBookings(
+            BookingQueryDto query,
+            int? ownerGuestId,
+            CancellationToken cancellationToken)
         {
             var bookings = _context.Bookings.AsQueryable();
 
@@ -28,7 +62,9 @@ namespace WebApplication1.Controllers
                 bookings = bookings.Where(booking => booking.CheckInDate <= query.To.Value);
             if (query.Status.HasValue)
                 bookings = bookings.Where(booking => booking.Status == query.Status.Value);
-            if (query.GuestId.HasValue)
+            if (ownerGuestId.HasValue)
+                bookings = bookings.Where(booking => booking.GuestId == ownerGuestId.Value);
+            else if (query.GuestId.HasValue)
                 bookings = bookings.Where(booking => booking.GuestId == query.GuestId.Value);
 
             var results = bookings.Select(booking => new BookingDto
@@ -59,11 +95,11 @@ namespace WebApplication1.Controllers
                 _ => query.SortDescending ? results.OrderByDescending(booking => booking.Id) : results.OrderBy(booking => booking.Id)
             };
 
-            var totalCount = await results.CountAsync();
+            var totalCount = await results.CountAsync(cancellationToken);
             var items = await results
                 .Skip((query.Page - 1) * query.PageSize)
                 .Take(query.PageSize)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
             return Ok(new PagedResultDto<BookingDto>
             {
@@ -75,9 +111,19 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Roles = "Guest,Admin")]
         public async Task<ActionResult<BookingDto>> GetById(int id)
         {
-            var booking = await ProjectBookings(_context.Bookings.Where(booking => booking.Id == id))
+            var bookings = _context.Bookings.Where(booking => booking.Id == id);
+            if (User.IsInRole("Guest"))
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user is null)
+                    return NotFound("Nincs ilyen foglalás!");
+                bookings = bookings.Where(booking => booking.Guest.UserId == user.Id);
+            }
+
+            var booking = await ProjectBookings(bookings)
                 .FirstOrDefaultAsync();
 
             if (booking == null)
@@ -87,9 +133,33 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Guest,Admin")]
         public async Task<ActionResult<BookingDto>> Create(CreateBookingDto dto)
         {
-            if (!await _context.Guests.AnyAsync(guest => guest.Id == dto.GuestId))
+            int guestId;
+            if (User.IsInRole("Admin"))
+            {
+                if (!dto.GuestId.HasValue || dto.GuestId.Value < 1)
+                    return BadRequest("Adminisztrátori foglaláshoz vendégazonosító szükséges!");
+                guestId = dto.GuestId.Value;
+            }
+            else
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user is null)
+                    return Forbid();
+
+                var ownGuestId = await _context.Guests
+                    .Where(guest => guest.UserId == user.Id)
+                    .Select(guest => (int?)guest.Id)
+                    .FirstOrDefaultAsync();
+                if (!ownGuestId.HasValue)
+                    return Forbid();
+
+                guestId = ownGuestId.Value;
+            }
+
+            if (!await _context.Guests.AnyAsync(guest => guest.Id == guestId))
                 return BadRequest("Nincs ilyen vendég!");
 
             var room = await _context.Rooms
@@ -107,7 +177,7 @@ namespace WebApplication1.Controllers
 
             var booking = new Booking
             {
-                GuestId = dto.GuestId,
+                GuestId = guestId,
                 RoomId = dto.RoomId,
                 NumberOfGuests = dto.NumberOfGuests,
                 CheckInDate = checkInDate,
@@ -126,6 +196,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id, UpdateBookingDto dto)
         {
             var booking = await _context.Bookings.FindAsync(id);
@@ -156,6 +227,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPatch("{id}/status")]
+        [Authorize(Roles = "Guest,Admin")]
         public async Task<IActionResult> UpdateStatus(int id, UpdateBookingStatusDto dto)
         {
             var booking = await _context.Bookings.FindAsync(id);
@@ -163,6 +235,18 @@ namespace WebApplication1.Controllers
                 return NotFound("Nincs ilyen foglalás!");
 
             var newStatus = dto.Status!.Value;
+            if (User.IsInRole("Guest"))
+            {
+                var user = await _userManager.GetUserAsync(User);
+                var guestOwnsBooking = user is not null &&
+                    await _context.Guests.AnyAsync(guest =>
+                        guest.UserId == user.Id && guest.Id == booking.GuestId);
+                if (!guestOwnsBooking)
+                    return NotFound("Nincs ilyen foglalás!");
+                if (newStatus != BookingStatus.Cancelled)
+                    return Forbid();
+            }
+
             var canTransition = booking.Status switch
             {
                 BookingStatus.Pending => newStatus is BookingStatus.Confirmed or BookingStatus.Cancelled,
@@ -183,6 +267,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var booking = await _context.Bookings.FindAsync(id);

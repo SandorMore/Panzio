@@ -4,8 +4,7 @@ namespace WebApplication1.DTOs
 {
     public class CreateBookingDto : IValidatableObject
     {
-        [Range(1, int.MaxValue, ErrorMessage = "Kötelező!")]
-        public int GuestId { get; set; }
+        public int? GuestId { get; set; }
 
         [Range(1, int.MaxValue, ErrorMessage = "Kötelező!")]
         public int RoomId { get; set; }

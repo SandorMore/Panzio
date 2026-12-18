@@ -18,6 +18,9 @@ namespace WebApplication1.Models
         [Required(ErrorMessage = "Kötelező!")]
         public DateOnly RegisteredAt { get; set; }
 
+        public int? UserId { get; set; }
+        public ApplicationUser? User { get; set; }
+
         public List<Booking> Bookings { get; set; } = new();
     }
 }
