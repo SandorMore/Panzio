@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebApplication1.Data;
@@ -11,13 +13,16 @@ namespace WebApplication1.Controllers
     public class ReviewsController : ControllerBase
     {
         private readonly panzioDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public ReviewsController(panzioDbContext context)
+        public ReviewsController(panzioDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<List<ReviewDto>>> GetAll()
         {
             var reviews = await ProjectReviews(_context.Reviews)
@@ -29,6 +34,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<ReviewDto>> GetById(int id)
         {
             var review = await ProjectReviews(_context.Reviews.Where(review => review.Id == id))
@@ -41,6 +47,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Guest,Admin")]
         public async Task<ActionResult<ReviewDto>> Create(CreateReviewDto dto)
         {
             var booking = await _context.Bookings
@@ -54,6 +61,16 @@ namespace WebApplication1.Controllers
 
             if (booking.Status != BookingStatus.CheckedOut)
                 return UnprocessableEntity("Értékelést csak lezárult foglalásról lehet írni!");
+
+            if (User.IsInRole("Guest"))
+            {
+                var user = await _userManager.GetUserAsync(User);
+                var guestOwnsBooking = user is not null &&
+                    await _context.Guests.AnyAsync(guest =>
+                        guest.UserId == user.Id && guest.Id == booking.GuestId);
+                if (!guestOwnsBooking)
+                    return NotFound("Nincs ilyen foglalás!");
+            }
 
             if (await _context.Reviews.AnyAsync(review => review.BookingId == dto.BookingId))
                 return Conflict("Ehhez a foglaláshoz már tartozik értékelés!");
@@ -81,6 +98,19 @@ namespace WebApplication1.Controllers
             };
 
             return CreatedAtAction(nameof(GetById), new { id = review.Id }, result);
+        }
+
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+        {
+            var review = await _context.Reviews.FindAsync(new object?[] { id }, cancellationToken);
+            if (review is null)
+                return NotFound("Nincs ilyen értékelés!");
+
+            _context.Reviews.Remove(review);
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
         }
 
         private static IQueryable<ReviewDto> ProjectReviews(IQueryable<Review> reviews)

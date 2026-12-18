@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using WebApplication1.Data;
 using WebApplication1.DTOs;
 using WebApplication1.Models;
@@ -18,6 +19,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
         public async Task<ActionResult<PagedResultDto<RoomDto>>> GetAll([FromQuery] PagingQueryDto query)
         {
             var rooms = _context.Rooms.Select(room => new RoomDto
@@ -59,6 +61,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet("{id}")]
+        [AllowAnonymous]
         public async Task<ActionResult<RoomDto>> GetById(int id)
         {
             var room = await _context.Rooms
@@ -80,6 +83,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpGet("available")]
+        [AllowAnonymous]
         public async Task<ActionResult<List<RoomDto>>> GetAvailable([FromQuery] RoomSearchDto query)
         {
             var checkInDate = query.CheckInDate!.Value;
@@ -110,6 +114,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<RoomDto>> Create(CreateRoomDto dto)
         {
             if (await _context.Rooms.AnyAsync(room => room.Number == dto.Number))
@@ -144,6 +149,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Update(int id, UpdateRoomDto dto)
         {
             var room = await _context.Rooms.FindAsync(id);
@@ -166,6 +172,7 @@ namespace WebApplication1.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var room = await _context.Rooms.FindAsync(id);

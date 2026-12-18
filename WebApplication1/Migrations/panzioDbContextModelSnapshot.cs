@@ -17,6 +17,238 @@ namespace WebApplication1.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
+            modelBuilder.Entity("AdditionalServiceBooking", b =>
+                {
+                    b.Property<int>("AdditionalServicesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingsId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("AdditionalServicesId", "BookingsId");
+
+                    b.HasIndex("BookingsId");
+
+                    b.ToTable("AdditionalServiceBooking");
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("RoleNameIndex");
+
+                    b.ToTable("AspNetRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetRoleClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderKey")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProviderDisplayName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("LoginProvider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AspNetUserLogins", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("AspNetUserRoles", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LoginProvider")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.AdditionalService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Price")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("AdditionalServices");
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.ApplicationUser", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SecurityStamp")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("EmailIndex");
+
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasDatabaseName("UserNameIndex");
+
+                    b.ToTable("AspNetUsers", (string)null);
+                });
+
             modelBuilder.Entity("WebApplication1.Models.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -188,6 +420,42 @@ namespace WebApplication1.Migrations
                             RoomId = 6,
                             Status = "Cancelled",
                             TotalPrice = 140000.0
+                        },
+                        new
+                        {
+                            Id = 20,
+                            CheckInDate = new DateOnly(2026, 8, 2),
+                            CheckOutDate = new DateOnly(2026, 8, 5),
+                            CreatedAt = new DateOnly(2026, 7, 20),
+                            GuestId = 10,
+                            NumberOfGuests = 1,
+                            RoomId = 1,
+                            Status = "CheckedOut",
+                            TotalPrice = 36000.0
+                        },
+                        new
+                        {
+                            Id = 21,
+                            CheckInDate = new DateOnly(2026, 8, 12),
+                            CheckOutDate = new DateOnly(2026, 8, 15),
+                            CreatedAt = new DateOnly(2026, 7, 25),
+                            GuestId = 11,
+                            NumberOfGuests = 2,
+                            RoomId = 3,
+                            Status = "CheckedOut",
+                            TotalPrice = 54000.0
+                        },
+                        new
+                        {
+                            Id = 22,
+                            CheckInDate = new DateOnly(2026, 9, 1),
+                            CheckOutDate = new DateOnly(2026, 9, 5),
+                            CreatedAt = new DateOnly(2026, 8, 10),
+                            GuestId = 12,
+                            NumberOfGuests = 3,
+                            RoomId = 6,
+                            Status = "CheckedOut",
+                            TotalPrice = 112000.0
                         });
                 });
 
@@ -212,9 +480,15 @@ namespace WebApplication1.Migrations
                     b.Property<DateOnly>("RegisteredAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
                         .IsUnique();
 
                     b.ToTable("Guests");
@@ -257,7 +531,64 @@ namespace WebApplication1.Migrations
                             Email = "horvath.julia@example.com",
                             Name = "Horváth Júlia",
                             RegisteredAt = new DateOnly(2026, 11, 3)
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Email = "reka.molnar@example.com",
+                            Name = "Molnár Réka",
+                            RegisteredAt = new DateOnly(2026, 7, 10)
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Email = "daniel.farkas@example.com",
+                            Name = "Farkas Dániel",
+                            RegisteredAt = new DateOnly(2026, 7, 15)
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Email = "lilla.varga@example.com",
+                            Name = "Varga Lilla",
+                            RegisteredAt = new DateOnly(2026, 7, 25)
                         });
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.Review", b =>
@@ -312,6 +643,30 @@ namespace WebApplication1.Migrations
                             BookingId = 3,
                             CreatedAt = new DateOnly(2026, 11, 10),
                             Rating = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            BookingId = 20,
+                            Comment = "Nagyon nyugodt volt a pihenés, a szoba tiszta és kényelmes.",
+                            CreatedAt = new DateOnly(2026, 8, 6),
+                            Rating = 5
+                        },
+                        new
+                        {
+                            Id = 5,
+                            BookingId = 21,
+                            Comment = "Kedves fogadtatás és kellemes környezet, szívesen visszatérünk.",
+                            CreatedAt = new DateOnly(2026, 8, 16),
+                            Rating = 4
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BookingId = 22,
+                            Comment = "Tágas szoba, csendes környék, remek hétvége volt.",
+                            CreatedAt = new DateOnly(2026, 9, 6),
+                            Rating = 5
                         });
                 });
 
@@ -406,6 +761,38 @@ namespace WebApplication1.Migrations
                             IsActive = true,
                             Number = 301,
                             RoomTypeId = 4
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Floor = 1,
+                            IsActive = true,
+                            Number = 105,
+                            RoomTypeId = 2
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Floor = 2,
+                            IsActive = true,
+                            Number = 204,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Floor = 2,
+                            IsActive = true,
+                            Number = 205,
+                            RoomTypeId = 3
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Floor = 3,
+                            IsActive = true,
+                            Number = 302,
+                            RoomTypeId = 4
                         });
                 });
 
@@ -476,6 +863,72 @@ namespace WebApplication1.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AdditionalServiceBooking", b =>
+                {
+                    b.HasOne("WebApplication1.Models.AdditionalService", null)
+                        .WithMany()
+                        .HasForeignKey("AdditionalServicesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebApplication1.Models.Booking", null)
+                        .WithMany()
+                        .HasForeignKey("BookingsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<int>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<int>", b =>
+                {
+                    b.HasOne("WebApplication1.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<int>", b =>
+                {
+                    b.HasOne("WebApplication1.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<int>", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<int>", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("WebApplication1.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<int>", b =>
+                {
+                    b.HasOne("WebApplication1.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WebApplication1.Models.Booking", b =>
                 {
                     b.HasOne("WebApplication1.Models.Guest", "Guest")
@@ -493,6 +946,27 @@ namespace WebApplication1.Migrations
                     b.Navigation("Guest");
 
                     b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.Guest", b =>
+                {
+                    b.HasOne("WebApplication1.Models.ApplicationUser", "User")
+                        .WithOne("Guest")
+                        .HasForeignKey("WebApplication1.Models.Guest", "UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.RefreshToken", b =>
+                {
+                    b.HasOne("WebApplication1.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.Review", b =>
@@ -515,6 +989,11 @@ namespace WebApplication1.Migrations
                         .IsRequired();
 
                     b.Navigation("RoomType");
+                });
+
+            modelBuilder.Entity("WebApplication1.Models.ApplicationUser", b =>
+                {
+                    b.Navigation("Guest");
                 });
 
             modelBuilder.Entity("WebApplication1.Models.Booking", b =>
